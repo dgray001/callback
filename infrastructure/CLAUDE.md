@@ -61,12 +61,13 @@
 | `qe` | reason | pairing attempt or search failed |
 | `fa` / `fd` | day, kind, calories / entry ID, deleted 0/1 | fitness entry added / deleted |
 | `tg` | score, lines, level | Tetris game over |
+| `nc` | note ID, kind, icon, shared 0/1 | note created |
 
 ## android/ (`:infrastructure`)
 - Compiled with strict explicit API; everything public is a deliberate API. Re-exports `:bindings` (generated Kotlin for every crate, JNA, the native library).
 - `CallbackApplication`: opens the journal and records start and uncaught crashes; lazily opens the `Device` and forwards listener events to the foreground `CallbackActivity`.
 - `IdentityVault`: 32 random bytes sealed with AES-GCM under a non-exportable Keystore key, stored in `noBackupFilesDir`; `keyStorage()` reports StrongBox / TEE / software (Android 12+).
 - `CallbackActivity`: base for every screen. Opens the device on create (errors go to the footer) and exposes `device`. Screens override `refresh()` to re-read Rust state and redraw; it runs on every resume and on partner changes (`onDocumentsChanged`), because events only reach the foreground screen. `mutate { }` = run an action, report failures, refresh. `owned { }` = lazy Rust object closed in `onDestroy`. The footer shows the last key code and errors from `reportingFailures`; screens, keys and failures are journaled.
-- `Views.kt`: typed builders. Focusable views get the `Palette.FOCUS` highlight. `replaceChildren` restores focus to the same index after a list rebuild. `onKeys` binds key codes to actions on one view.
+- `Views.kt`: typed builders. `selectable` views get the `Palette.FOCUS` highlight, and `Palette.SELECTED` while `isSelected`. `grid(columnsFitting(minDp))` + `gridCell()` give equal-width columns from the screen width; `pixelArt` scales a `drawable-nodpi` bitmap by a whole number with filtering off. `replaceChildren` restores focus to the same index after a list rebuild. `onKeys` binds key codes to actions on one view.
 - `Theme.kt`: the only place colours, text sizes and spacing are defined.
 - Manifest holds the network permissions (including Wi-Fi multicast for pairing beacons); the hub merges it.

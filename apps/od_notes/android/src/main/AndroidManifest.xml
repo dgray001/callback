@@ -12,5 +12,8 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+    <activity android:name=".NewNoteActivity" android:exported="false" android:taskAffinity="callback.hub.od_notes" />
+    <activity android:name=".ListActivity" android:exported="false" android:taskAffinity="callback.hub.od_notes" />
+    <activity android:name=".TextNoteActivity" android:exported="false" android:taskAffinity="callback.hub.od_notes" />
   </application>
 </manifest>

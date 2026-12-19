@@ -1,8 +1,8 @@
-v0.1d: Rename apps with od prefix
-e: Fix ndk-context panic in iroh networking (journal `P` at startup)
-f: Phone install over SSH (tools/phone.sh)
-g: Phone test results: Android version, screen, key codes, key storage, sync
-h: Background sync while no Callback screen is open
+v0.1e: Notes card grid and editor
+f: Fix ndk-context panic in iroh networking (journal `P` at startup)
+g: Phone install over SSH (tools/phone.sh)
+h: Phone test results: Android version, screen, key codes, key storage, sync
+i: Background sync while no Callback screen is open
 
 v0.2: Tetris
 

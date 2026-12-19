@@ -8,7 +8,6 @@ use crate::NoteItem;
 const NAME: &str = "name";
 const CHECKED: &str = "checked";
 const QUANTITY: &str = "quantity";
-const TITLE: &str = "title";
 
 struct StoredItem {
     item: NoteItem,
@@ -105,17 +104,6 @@ pub(crate) fn remove_checked(document: &mut AutoCommit) -> Result<(), AutomergeE
         document.delete(ROOT, id)?;
     }
     Ok(())
-}
-
-pub(crate) fn title(document: &AutoCommit) -> Result<Option<String>, AutomergeError> {
-    Ok(match scalar(document, &ROOT, TITLE)? {
-        Some(ScalarValue::Str(title)) => Some(title.to_string()),
-        _ => None,
-    })
-}
-
-pub(crate) fn set_title(document: &mut AutoCommit, title: &str) -> Result<(), AutomergeError> {
-    document.put(ROOT, TITLE, title)
 }
 
 fn quantity(document: &AutoCommit, object: &ObjId) -> Result<Option<i64>, AutomergeError> {

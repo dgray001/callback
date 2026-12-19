@@ -2,12 +2,16 @@ package callback.infrastructure
 
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.StateListDrawable
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.EditText
+import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -50,8 +54,10 @@ public fun Context.label(
 public fun Context.actionButton(
     text: String,
     onClick: () -> Unit,
-): TextView =
-    label(text).apply {
+): TextView = label(text).selectable(onClick)
+
+public fun <T : View> T.selectable(onClick: () -> Unit): T =
+    apply {
         isFocusable = true
         isClickable = true
         background = focusHighlight()
@@ -72,9 +78,41 @@ public fun Context.textField(
         background = focusHighlight()
     }
 
+public fun Context.columnsFitting(minColumnWidthDp: Int): Int = maxOf(1, resources.configuration.screenWidthDp / minColumnWidthDp)
+
+public fun Context.grid(columns: Int): GridLayout = GridLayout(this).apply { columnCount = columns }
+
+public fun <T : View> T.gridCell(): T =
+    apply {
+        val stretchedColumn: GridLayout.Spec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+        layoutParams =
+            GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), stretchedColumn).apply {
+                width = 0
+                setMargins(
+                    context.dp(SpacingDp.SMALL),
+                    context.dp(SpacingDp.SMALL),
+                    context.dp(SpacingDp.SMALL),
+                    context.dp(SpacingDp.SMALL),
+                )
+            }
+    }
+
+public fun Context.pixelArt(
+    drawable: Int,
+    sourcePixels: Int,
+    maxSizeDp: Int,
+): ImageView =
+    ImageView(this).apply {
+        val image: Drawable = resources.getDrawable(drawable, theme).mutate()
+        image.isFilterBitmap = false
+        setImageDrawable(image)
+        val sizePx: Int = sourcePixels * maxOf(1, dp(maxSizeDp) / sourcePixels)
+        layoutParams = ViewGroup.LayoutParams(sizePx, sizePx)
+    }
+
 public fun <T : View> T.weighted(): T = apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f) }
 
-public fun LinearLayout.replaceChildren(children: List<View>) {
+public fun ViewGroup.replaceChildren(children: List<View>) {
     val focusedIndex: Int = indexOfChild(focusedChild)
     removeAllViews()
     children.forEach(::addView)
@@ -86,5 +124,6 @@ public fun LinearLayout.replaceChildren(children: List<View>) {
 private fun focusHighlight(): StateListDrawable =
     StateListDrawable().apply {
         addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(Palette.FOCUS))
+        addState(intArrayOf(android.R.attr.state_selected), ColorDrawable(Palette.SELECTED))
         addState(intArrayOf(), ColorDrawable(Palette.SURFACE))
     }

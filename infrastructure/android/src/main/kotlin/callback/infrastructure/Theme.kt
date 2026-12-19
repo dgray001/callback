@@ -7,6 +7,7 @@ public object Palette {
     public const val BACKGROUND: Int = 0xFF0F172A.toInt()
     public const val SURFACE: Int = 0xFF1E293B.toInt()
     public const val FOCUS: Int = 0xFF2563EB.toInt()
+    public const val SELECTED: Int = 0xFF0F766E.toInt()
     public const val TEXT: Int = 0xFFF8FAFC.toInt()
     public const val MUTED_TEXT: Int = 0xFF94A3B8.toInt()
     public const val ERROR_TEXT: Int = 0xFFF87171.toInt()
