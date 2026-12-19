@@ -16,9 +16,9 @@
 ### Documents (`documents.rs`)
 - Each document is one Automerge doc saved whole in `documents(id, shared, content)` after every change; loaded docs are cached.
 - `DocumentKey { id, sharing }`: sharing is fixed when a document is first created; a stored private document is never sent or accepted by sync, whatever key is requested later.
-- Ids are namespaced by app (`shopping/shared`). Apps never create containers at fixed keys both phones could create concurrently (Automerge keeps only one); put records under random keys at the root instead.
+- Ids are namespaced by app (`notes/<random hex>`). Apps never create containers at fixed keys both phones could create concurrently (Automerge keeps only one); put records under random keys at the root instead.
 - `change` saves and wakes the partner link only when heads moved; edits that fail are rolled back.
-- `stored_with_prefix` lists stored documents (local or created by partner sync) so apps can discover per-record documents such as shopping lists.
+- `stored_with_prefix` lists stored documents (local or created by partner sync) so apps can discover per-record documents such as notes.
 - Actors are managed by Automerge (`with_actor` is deprecated); every load uses a fresh actor.
 
 ### Partner link (`partner/`)

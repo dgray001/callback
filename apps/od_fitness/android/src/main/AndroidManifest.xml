@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity
+        android:name=".FitnessActivity"
+        android:exported="true"
+        android:icon="@drawable/callback_launcher_icon"
+        android:label="od_fitness"
+        android:taskAffinity="callback.hub.od_fitness">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

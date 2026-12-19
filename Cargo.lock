@@ -298,21 +298,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
-name = "callback-fitness"
-version = "0.1.0"
-dependencies = [
- "callback-infrastructure",
- "uniffi",
-]
-
-[[package]]
 name = "callback-hub"
 version = "0.1.0"
 dependencies = [
- "callback-fitness",
  "callback-infrastructure",
- "callback-shopping",
- "callback-tetris",
+ "callback-od-fitness",
+ "callback-od-notes",
+ "callback-od-tetris",
 ]
 
 [[package]]
@@ -328,7 +320,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "callback-shopping"
+name = "callback-od-fitness"
 version = "0.1.0"
 dependencies = [
  "callback-infrastructure",
@@ -336,7 +328,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "callback-tetris"
+name = "callback-od-notes"
+version = "0.1.0"
+dependencies = [
+ "callback-infrastructure",
+ "uniffi",
+]
+
+[[package]]
+name = "callback-od-tetris"
 version = "0.1.0"
 dependencies = [
  "callback-infrastructure",

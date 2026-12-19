@@ -98,7 +98,7 @@ mod tests {
         let (mut writer, mut reader) = tokio::io::duplex(1024);
         let entries: Vec<SyncEntry> = vec![
             SyncEntry {
-                document_id: "shopping/shared".to_owned(),
+                document_id: "notes/shared".to_owned(),
                 message: vec![1, 2, 3],
             },
             SyncEntry {

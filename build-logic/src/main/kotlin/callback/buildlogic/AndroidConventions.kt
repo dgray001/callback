@@ -21,7 +21,7 @@ internal fun VersionCatalog.aarNotation(alias: String): String {
 }
 
 internal fun Project.applyAndroidConventions(android: CommonExtension) {
-    android.namespace = "callback.${project.name}"
+    android.namespace = "callback.${project.name.replace('_', '.')}"
     android.compileSdk = versionCatalog.intVersion("compile-sdk")
     android.defaultConfig.minSdk = versionCatalog.intVersion("min-sdk")
     android.ndkVersion = versionCatalog.findVersion("ndk").get().requiredVersion

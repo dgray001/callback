@@ -10,5 +10,5 @@ All scripts source `lib.sh` (repo root, emulator naming, hub APK paths); add sha
 - `watch.sh [instance]`: runs `install.sh`, then waits on inotify for changes under infrastructure, apps, hub, build-logic or the catalog; a failed build keeps watching.
 - `pair_emulators.sh`: emulators cannot see each other's broadcasts, so it opens the Callback screen on instances 0 and 1, relays UDP host ports 47616/47617 to each emulator's beacon port, and writes the other's relay into `beacon-targets` in the app's files folder.
 - `dist.sh`: release APK (arm64, LTO) to `dist/callback.apk` for sideloading.
-- `new_app.sh <name> [Label]`: scaffolds `apps/<name>` from tetris' build files, registers the crate in `hub/rust`; never overwrites an existing `.claude/<name>.md`.
+- `new_app.sh od_<name> [Label]`: scaffolds `apps/od_<name>` from od_tetris' build files, registers the crate in `hub/rust`; never overwrites an existing `.claude/<name>.md`.
 - `uniffi-bindgen/`: pinned bindgen binary used by the Gradle `uniffiBindgen<Variant>` tasks.

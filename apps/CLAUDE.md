@@ -1,10 +1,10 @@
 # apps
 
-Each `<app>/` is created by `tools/new_app.sh`, auto-included by Gradle and Cargo, and bundled into the hub APK.
+Each `od_<name>/` is created by `tools/new_app.sh`; the `od_` prefix groups the apps in the launcher. Apps are auto-included by Gradle and Cargo, and bundled into the hub APK.
 
 ## Anatomy
-- `rust/` crate `callback-<app>` (plain `lib`, linked by `hub/rust`): the app's FFI surface in `lib.rs`, logic in sibling modules with unit tests.
-- `android/` library module `:<app>`: package `callback.<app>`, launcher `<App>Activity` extends `CallbackActivity`, declared in the module manifest with its own label and `taskAffinity`. Bindings import from `uniffi.callback_<app>`.
+- `rust/` crate `callback-od-<name>` (plain `lib`, linked by `hub/rust`): the app's FFI surface in `lib.rs`, logic in sibling modules with unit tests.
+- `android/` library module `:od_<name>`: package `callback.od.<name>`, launcher `<Name>Activity` labelled `od_<name>` extends `CallbackActivity`, declared in the module manifest with its own label and `taskAffinity`. Bindings import from `uniffi.callback_od_<name>`.
 
 ## FFI patterns
 - State lives in one `#[derive(uniffi::Object)]` per app, constructed with `#[uniffi::constructor] fn new`; Kotlin holds it with `by owned { }`, which creates it lazily and closes it in `onDestroy`.

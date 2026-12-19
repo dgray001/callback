@@ -9,9 +9,9 @@ crate-type = ["cdylib"]
 
 [dependencies]
 callback-infrastructure.workspace = true
-callback-fitness = { path = "../../apps/fitness/rust" }
-callback-shopping = { path = "../../apps/shopping/rust" }
-callback-tetris = { path = "../../apps/tetris/rust" }
+callback-od-fitness = { path = "../../apps/od_fitness/rust" }
+callback-od-notes = { path = "../../apps/od_notes/rust" }
+callback-od-tetris = { path = "../../apps/od_tetris/rust" }
 
 [lints]
 workspace = true
