@@ -9,6 +9,7 @@ const TITLE: &str = "title";
 const KIND: &str = "kind";
 const ICON: &str = "icon";
 const BODY: &str = "body";
+const DELETED: &str = "deleted";
 const LIST_KEY: &str = "list";
 const TEXT_KEY: &str = "text";
 
@@ -31,6 +32,7 @@ pub(crate) struct Summary {
     pub(crate) title: Option<String>,
     pub(crate) kind: NoteKind,
     pub(crate) icon: NoteIcon,
+    pub(crate) deleted: bool,
 }
 
 pub(crate) fn create(
@@ -57,11 +59,29 @@ pub(crate) fn summary(document: &AutoCommit) -> Result<Summary, AutomergeError> 
         .as_deref()
         .and_then(NoteIcon::from_storage_key);
     let title: Option<String> = root_string(document, TITLE)?;
+    let deleted: bool = matches!(
+        document.get(ROOT, DELETED)?,
+        Some((Value::Scalar(value), _)) if value.as_ref() == &ScalarValue::Boolean(true)
+    );
     Ok(Summary {
         title,
         kind,
         icon: icon.unwrap_or(NoteIcon::Cart),
+        deleted,
     })
+}
+
+pub(crate) fn update(
+    document: &mut AutoCommit,
+    title: &str,
+    icon: NoteIcon,
+) -> Result<(), AutomergeError> {
+    document.put(ROOT, TITLE, title)?;
+    document.put(ROOT, ICON, icon.storage_key())
+}
+
+pub(crate) fn set_deleted(document: &mut AutoCommit, deleted: bool) -> Result<(), AutomergeError> {
+    document.put(ROOT, DELETED, deleted)
 }
 
 pub(crate) fn body(document: &AutoCommit) -> Result<String, AutomergeError> {

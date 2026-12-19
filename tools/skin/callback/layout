@@ -17,7 +17,7 @@ parts {
                 x 40
                 y 740
             }
-            menu {
+            soft-left {
                 image key_120x44.png
                 x 400
                 y 740
@@ -107,7 +107,7 @@ parts {
                 x 372
                 y 1212
             }
-            star {
+            STAR {
                 image key_148x76.png
                 x 40
                 y 1304
@@ -117,7 +117,7 @@ parts {
                 x 206
                 y 1304
             }
-            pound {
+            POUND {
                 image key_148x76.png
                 x 372
                 y 1304

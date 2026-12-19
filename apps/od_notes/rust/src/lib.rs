@@ -3,7 +3,9 @@ uniffi::setup_scaffolding!();
 mod list_document;
 mod note_document;
 mod note_icon;
+mod purged;
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use callback_infrastructure::automerge::ActorId;
@@ -46,15 +48,11 @@ impl Notes {
     }
 
     pub fn notes(&self) -> Result<Vec<Note>, CallbackError> {
-        let mut notes: Vec<Note> = Vec::new();
-        for stored in self.documents.stored_with_prefix(NOTE_PREFIX)? {
-            let summary: Summary = self
-                .documents
-                .read(existing(&stored.id), note_document::summary)?;
-            notes.push(note_record(stored, summary));
-        }
-        notes.sort_by_cached_key(|note: &Note| (note.name.to_lowercase(), note.id.clone()));
-        Ok(notes)
+        self.listed(|summary: &Summary, _: bool| !summary.deleted)
+    }
+
+    pub fn deleted_notes(&self) -> Result<Vec<Note>, CallbackError> {
+        self.listed(|summary: &Summary, purged: bool| summary.deleted && !purged)
     }
 
     pub fn note(&self, note_id: &str) -> Result<Option<Note>, CallbackError> {
@@ -95,6 +93,47 @@ impl Notes {
             ],
         );
         Ok(Some(id))
+    }
+
+    pub fn update(&self, note_id: &str, name: &str, icon: NoteIcon) -> Result<bool, CallbackError> {
+        let name: &str = name.trim();
+        if name.is_empty() {
+            return Ok(false);
+        }
+        self.documents.change(existing(note_id), |document| {
+            note_document::update(document, name, icon)
+        })?;
+        journal::record("ne", &[&note_id, &icon.storage_key()]);
+        Ok(true)
+    }
+
+    pub fn delete(&self, note_id: &str) -> Result<(), CallbackError> {
+        self.set_deleted(note_id, true)?;
+        journal::record("nd", &[&note_id]);
+        Ok(())
+    }
+
+    pub fn restore(&self, note_id: &str) -> Result<(), CallbackError> {
+        self.set_deleted(note_id, false)?;
+        journal::record("nr", &[&note_id]);
+        Ok(())
+    }
+
+    pub fn permadelete(&self, note_id: &str) -> Result<(), CallbackError> {
+        let deleted: Option<Note> = self
+            .deleted_notes()?
+            .into_iter()
+            .find(|note: &Note| note.id == note_id);
+        let Some(note) = deleted else {
+            return Ok(());
+        };
+        if note.shared {
+            purged::add(&self.documents, note_id)?;
+        } else {
+            self.documents.remove(note_id)?;
+        }
+        journal::record("nx", &[&note_id, &u8::from(note.shared)]);
+        Ok(())
     }
 
     pub fn body(&self, note_id: &str) -> Result<String, CallbackError> {
@@ -148,6 +187,29 @@ impl Notes {
     pub fn remove_checked(&self, list_id: &str) -> Result<(), CallbackError> {
         self.documents
             .change(existing(list_id), list_document::remove_checked)
+    }
+}
+
+impl Notes {
+    fn listed(&self, include: impl Fn(&Summary, bool) -> bool) -> Result<Vec<Note>, CallbackError> {
+        let purged_ids: HashSet<String> = purged::ids(&self.documents)?;
+        let mut notes: Vec<Note> = Vec::new();
+        for stored in self.documents.stored_with_prefix(NOTE_PREFIX)? {
+            let summary: Summary = self
+                .documents
+                .read(existing(&stored.id), note_document::summary)?;
+            if include(&summary, purged_ids.contains(&stored.id)) {
+                notes.push(note_record(stored, summary));
+            }
+        }
+        notes.sort_by_cached_key(|note: &Note| (note.name.to_lowercase(), note.id.clone()));
+        Ok(notes)
+    }
+
+    fn set_deleted(&self, note_id: &str, deleted: bool) -> Result<(), CallbackError> {
+        self.documents.change(existing(note_id), |document| {
+            note_document::set_deleted(document, deleted)
+        })
     }
 }
 
@@ -219,6 +281,41 @@ mod tests {
         let summary: Option<(NoteKind, NoteIcon, bool)> =
             note.map(|note: Note| (note.kind, note.icon, note.shared));
         assert_eq!(summary, Some((NoteKind::Text, NoteIcon::Pencil, false)));
+        Ok(())
+    }
+
+    #[test]
+    fn edits_rename_and_reicon_and_deleted_notes_disappear() -> Result<(), CallbackError> {
+        let notes: Notes = Notes::new(Documents::in_memory()?);
+        let id: String = new_list(&notes, "groceries", true)?;
+        assert!(!notes.update(&id, "  ", NoteIcon::Star)?);
+        assert!(notes.update(&id, " Costco ", NoteIcon::Star)?);
+        let edited: Option<(String, NoteIcon)> =
+            notes.note(&id)?.map(|note: Note| (note.name, note.icon));
+        assert_eq!(edited, Some(("Costco".to_owned(), NoteIcon::Star)));
+        notes.delete(&id)?;
+        assert_eq!(notes.note(&id)?, None);
+        assert_eq!(notes.notes()?, Vec::<Note>::new());
+        Ok(())
+    }
+
+    #[test]
+    fn deleted_bucket_restores_and_permadeletes() -> Result<(), CallbackError> {
+        let notes: Notes = Notes::new(Documents::in_memory()?);
+        let private: String = new_list(&notes, "diary", false)?;
+        let shared: String = new_list(&notes, "groceries", true)?;
+        notes.delete(&private)?;
+        notes.delete(&shared)?;
+        assert_eq!(notes.deleted_notes()?.len(), 2);
+        notes.restore(&private)?;
+        assert!(notes.note(&private)?.is_some());
+        notes.delete(&private)?;
+        notes.permadelete(&private)?;
+        notes.permadelete(&shared)?;
+        assert_eq!(notes.deleted_notes()?, Vec::<Note>::new());
+        notes.restore(&shared)?;
+        assert!(notes.note(&shared)?.is_some());
+        assert!(notes.note(&private)?.is_none());
         Ok(())
     }
 

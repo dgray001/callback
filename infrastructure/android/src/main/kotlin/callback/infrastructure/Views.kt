@@ -54,13 +54,16 @@ public fun Context.label(
 public fun Context.actionButton(
     text: String,
     onClick: () -> Unit,
-): TextView = label(text).selectable(onClick)
+): TextView = label(text).selectable(onClick = onClick)
 
-public fun <T : View> T.selectable(onClick: () -> Unit): T =
+public fun <T : View> T.selectable(
+    idleColor: Int = Palette.SURFACE,
+    onClick: () -> Unit,
+): T =
     apply {
         isFocusable = true
         isClickable = true
-        background = focusHighlight()
+        background = focusHighlight(idleColor)
         setOnClickListener { onClick() }
     }
 
@@ -121,9 +124,9 @@ public fun ViewGroup.replaceChildren(children: List<View>) {
     }
 }
 
-private fun focusHighlight(): StateListDrawable =
+private fun focusHighlight(idleColor: Int = Palette.SURFACE): StateListDrawable =
     StateListDrawable().apply {
         addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(Palette.FOCUS))
         addState(intArrayOf(android.R.attr.state_selected), ColorDrawable(Palette.SELECTED))
-        addState(intArrayOf(), ColorDrawable(Palette.SURFACE))
+        addState(intArrayOf(), ColorDrawable(idleColor))
     }

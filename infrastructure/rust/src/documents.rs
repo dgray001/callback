@@ -104,6 +104,14 @@ impl Documents {
         )
     }
 
+    pub fn remove(&self, id: &str) -> Result<(), CallbackError> {
+        lock(&self.loaded).remove(id);
+        self.database
+            .execute("DELETE FROM documents WHERE id = ?1", [id])?;
+        journal::record("d", &[&REMOVED, &id, &0]);
+        Ok(())
+    }
+
     pub(crate) async fn shared_change(&self) {
         self.shared_changes.notified().await;
     }
@@ -214,6 +222,7 @@ impl Documents {
 const CREATED: &str = "c";
 const LOCAL_EDIT: &str = "l";
 const RECEIVED: &str = "r";
+const REMOVED: &str = "x";
 
 const fn sharing_for(shared: bool) -> Sharing {
     if shared {
@@ -266,6 +275,16 @@ pub(crate) mod tests {
                 _ => None,
             })
         })
+    }
+
+    #[test]
+    fn removed_documents_are_gone_and_start_empty_when_reopened() -> Result<(), CallbackError> {
+        let documents: Arc<Documents> = Documents::in_memory()?;
+        put_note(&documents, DocumentKey::private("notes/a"), "milk")?;
+        documents.remove("notes/a")?;
+        assert_eq!(documents.stored_with_prefix("notes/")?, Vec::new());
+        assert_eq!(note(&documents, DocumentKey::private("notes/a"))?, None);
+        Ok(())
     }
 
     #[test]

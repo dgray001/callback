@@ -29,6 +29,11 @@ internal fun Context.noteIcon(
     maxSizeDp: Int,
 ): ImageView = pixelArt(icon.drawable, ICON_PIXELS, maxSizeDp)
 
+internal fun Context.checkbox(
+    checked: Boolean,
+    maxSizeDp: Int,
+): ImageView = pixelArt(if (checked) R.drawable.notes_checkbox_on else R.drawable.notes_checkbox_off, ICON_PIXELS, maxSizeDp)
+
 internal fun Context.sharingBadge(
     shared: Boolean,
     maxSizeDp: Int,

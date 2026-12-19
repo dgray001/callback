@@ -55,13 +55,15 @@
 | `s` | role, changed 0/1 | sync session succeeded; role `i` initiator, `r` responder |
 | `e` | role, reason | sync failed; role `b` = endpoint bind |
 | `E` | role | sync failed with the same reason as the previous failure |
-| `d` | cause, document ID, bytes | document saved; cause `c` created, `l` local edit, `r` received |
+| `d` | cause, document ID, bytes | document saved; cause `c` created, `l` local edit, `r` received, `x` removed (bytes 0) |
 | `qs` / `qn` | | nearby pairing started / cancelled |
 | `qf` / `qc` | peer ID | peer heard (first time) / code shown |
 | `qe` | reason | pairing attempt or search failed |
 | `fa` / `fd` | day, kind, calories / entry ID, deleted 0/1 | fitness entry added / deleted |
 | `tg` | score, lines, level | Tetris game over |
 | `nc` | note ID, kind, icon, shared 0/1 | note created |
+| `ne` / `nd` | note ID, icon / note ID | note edited / deleted |
+| `nr` / `nx` | note ID / note ID, shared 0/1 | note restored / permadeleted (shared: hidden locally; private: document removed) |
 
 ## android/ (`:infrastructure`)
 - Compiled with strict explicit API; everything public is a deliberate API. Re-exports `:bindings` (generated Kotlin for every crate, JNA, the native library).

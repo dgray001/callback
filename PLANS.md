@@ -1,8 +1,8 @@
-v0.1f: Soft keys, skin, versioned APKs
-g: Fix ndk-context panic in iroh networking (journal `P` at startup)
-h: Phone install over SSH (tools/phone.sh)
-i: Phone test results: Android version, screen, key codes, key storage, sync
-j: Background sync while no Callback screen is open
+v0.1g: Notes options, deleted bucket, checkboxes
+h: Fix ndk-context panic in iroh networking (journal `P` at startup)
+i: Phone install over SSH (tools/phone.sh)
+j: Phone test results: Android version, screen, key codes, key storage, sync
+k: Background sync while no Callback screen is open
 
 v0.2: Tetris
 
@@ -11,7 +11,6 @@ v0.2: Tetris
 
 v0.3: Notes
 
-- Delete and rename lists
 
 v0.4: Fitness
 

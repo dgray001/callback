@@ -19,12 +19,15 @@ import callback.infrastructure.replaceChildren
 import callback.infrastructure.scrolling
 import callback.infrastructure.selectable
 import callback.infrastructure.textField
+import uniffi.callback_od_notes.Note
 import uniffi.callback_od_notes.NoteIcon
 import uniffi.callback_od_notes.NoteKind
 import uniffi.callback_od_notes.Notes
 
-class NewNoteActivity : CallbackActivity() {
+class NoteFormActivity : CallbackActivity() {
     private val notes: Notes by owned { Notes(device.documents()) }
+    private val editingId: String? by lazy { intent.getStringExtra(NOTE_ID_EXTRA) }
+    private var loaded: Boolean = false
     private var kind: NoteKind = NoteKind.LIST
     private var shared: Boolean = true
     private var icon: NoteIcon = NoteIcon.CART
@@ -35,27 +38,30 @@ class NewNoteActivity : CallbackActivity() {
 
     override fun createContent(): View {
         nameField = textField("Name")
-        kindButton = actionButton("") { mutate { kind = if (kind == NoteKind.LIST) NoteKind.TEXT else NoteKind.LIST } }
-        sharingButton = actionButton("") { mutate { shared = !shared } }
+        kindButton =
+            actionButton("") { if (editingId == null) mutate { kind = if (kind == NoteKind.LIST) NoteKind.TEXT else NoteKind.LIST } }
+        sharingButton = actionButton("") { if (editingId == null) mutate { shared = !shared } }
         iconCells = NoteIcon.entries.associateWith { candidate: NoteIcon -> iconCell(candidate) }
         val iconGrid: GridLayout = grid(columnsFitting(ICON_CELL_MIN_WIDTH_DP))
         iconGrid.replaceChildren(iconCells.values.toList())
         return scrolling(
             column(
-                label("New note", TextSizeSp.TITLE),
+                label(if (editingId == null) "New note" else "Edit note", TextSizeSp.TITLE),
                 nameField,
                 kindButton,
                 sharingButton,
                 label("Icon", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 iconGrid,
-                actionButton("Create") { create() },
+                actionButton(if (editingId == null) "Create" else "Save") { save() },
             ),
         )
     }
 
     override fun refresh() {
-        kindButton.text = if (kind == NoteKind.LIST) "Type: list (press to switch)" else "Type: note (press to switch)"
-        sharingButton.text = if (shared) "Shared with partner (press to switch)" else "Private (press to switch)"
+        if (!loaded) reportingFailures { loadEditedNote() }
+        val switchHint: String = if (editingId == null) " (press to switch)" else ""
+        kindButton.text = (if (kind == NoteKind.LIST) "Type: list" else "Type: note") + switchHint
+        sharingButton.text = (if (shared) "Shared with partner" else "Private") + switchHint
         iconCells.forEach { (candidate: NoteIcon, cell: View) -> cell.isSelected = candidate == icon }
     }
 
@@ -65,6 +71,24 @@ class NewNoteActivity : CallbackActivity() {
             .apply { addView(image, FrameLayout.LayoutParams(image.layoutParams).apply { gravity = Gravity.CENTER }) }
             .selectable { mutate { icon = candidate } }
             .gridCell()
+    }
+
+    private fun loadEditedNote() {
+        loaded = true
+        val noteId: String = editingId ?: return
+        val note: Note = notes.note(noteId) ?: return finish()
+        nameField.setText(note.name)
+        kind = note.kind
+        shared = note.shared
+        icon = note.icon
+        listOf(kindButton, sharingButton).forEach { locked: TextView -> locked.isFocusable = false }
+    }
+
+    private fun save() {
+        val noteId: String = editingId ?: return create()
+        mutate {
+            if (notes.update(noteId, nameField.text.toString(), icon)) finish() else nameField.error = "Type a name first"
+        }
     }
 
     private fun create() {
