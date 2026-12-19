@@ -1,7 +1,9 @@
-v0.1a: Single APK with partner sync
-b: Phone test results: Android version, screen, key codes, key storage, sync
-c: Pairing without typing IDs (nearby discovery plus confirmation code)
-d: Background sync while no Callback screen is open
+v0.1b: Compact event log on SD
+c: Nearby pairing with confirmation code (test on both phones before committing)
+d: Fix ndk-context panic in iroh networking (journal `P` at startup)
+e: Phone install over SSH (tools/phone.sh)
+f: Phone test results: Android version, screen, key codes, key storage, sync
+g: Background sync while no Callback screen is open
 
 v0.2: Tetris
 

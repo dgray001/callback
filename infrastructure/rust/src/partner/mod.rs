@@ -3,7 +3,7 @@ mod wire;
 
 use std::fmt::{Debug, Display, Formatter};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use iroh::endpoint::{Builder, Connection, VarInt};
 use iroh::protocol::{AcceptError, ProtocolHandler, Router};
@@ -12,12 +12,16 @@ use tokio::sync::{Notify, watch};
 
 use crate::device::DeviceListener;
 use crate::documents::Documents;
+use crate::journal::{self, unix_millis};
 use crate::locking::lock;
 
 pub(crate) const DOCUMENTS_ALPN: &[u8] = b"callback/documents/1";
 const SYNC_INTERVAL: Duration = Duration::from_secs(15);
 const SYNC_TIMEOUT: Duration = Duration::from_secs(45);
 const NOT_PAIRED_CODE: u32 = 1;
+const BINDING: &str = "b";
+const INITIATING: &str = "i";
+const RESPONDING: &str = "r";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, uniffi::Record)]
 pub struct SyncStatus {
@@ -91,9 +95,10 @@ impl PartnerLink {
             Ok(endpoint) => Router::builder(endpoint)
                 .accept(DOCUMENTS_ALPN, DocumentsProtocol(Arc::clone(&self)))
                 .spawn(),
-            Err(error) => return self.record(Err(error.into())),
+            Err(error) => return self.record(BINDING, Err(error.into())),
         };
         lock(&self.status).online = true;
+        journal::record("o", &[]);
         self.listener.status_changed();
         let mut partner_changes: watch::Receiver<Option<EndpointId>> = self.partner.subscribe();
         let mut connection: Option<Connection> = None;
@@ -108,7 +113,7 @@ impl PartnerLink {
                 if outcome.is_err() {
                     connection = None;
                 }
-                self.record(outcome);
+                self.record(INITIATING, outcome);
             }
             tokio::select! {
                 () = self.documents.shared_change() => {}
@@ -151,22 +156,29 @@ impl PartnerLink {
                 session::respond(&self.documents, &mut send, &mut receive)
                     .await
                     .and_then(|changed: bool| Ok(send.finish().map(|()| changed)?));
-            self.record(outcome);
+            self.record(RESPONDING, outcome);
         }
         connection.close(VarInt::from_u32(NOT_PAIRED_CODE), b"not paired");
     }
 
-    fn record(&self, outcome: Result<bool, LinkError>) {
+    fn record(&self, role: &str, outcome: Result<bool, LinkError>) {
         let documents_changed: bool = {
             let mut status = lock(&self.status);
             match outcome {
                 Ok(changed) => {
+                    journal::record("s", &[&role, &u8::from(changed)]);
                     status.last_synced_unix_ms = Some(unix_millis());
                     status.last_error = None;
                     changed
                 }
                 Err(error) => {
-                    status.last_error = Some(error.to_string());
+                    let reason: String = error.to_string();
+                    if status.last_error.as_ref() == Some(&reason) {
+                        journal::record("E", &[&role]);
+                    } else {
+                        journal::record("e", &[&role, &reason]);
+                    }
+                    status.last_error = Some(reason);
                     false
                 }
             }
@@ -192,12 +204,4 @@ impl ProtocolHandler for DocumentsProtocol {
         self.0.serve(connection).await;
         Ok(())
     }
-}
-
-fn unix_millis() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed: Duration| {
-            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
-        })
 }

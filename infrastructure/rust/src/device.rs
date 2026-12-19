@@ -6,6 +6,7 @@ use tokio::runtime::Runtime;
 
 use crate::documents::Documents;
 use crate::error::CallbackError;
+use crate::journal;
 use crate::partner::{PartnerLink, SyncStatus};
 use crate::storage::Database;
 
@@ -74,6 +75,7 @@ impl Device {
             [PARTNER_SETTING, partner.to_string().as_str()],
         )?;
         self.link.set_partner(Some(partner));
+        journal::record("p", &[&partner]);
         Ok(true)
     }
 
@@ -81,6 +83,7 @@ impl Device {
         self.database
             .execute("DELETE FROM settings WHERE key = ?1", [PARTNER_SETTING])?;
         self.link.set_partner(None);
+        journal::record("u", &[]);
         Ok(())
     }
 

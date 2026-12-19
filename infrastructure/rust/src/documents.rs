@@ -9,6 +9,7 @@ use tokio::sync::Notify;
 
 use crate::device::MIGRATIONS;
 use crate::error::CallbackError;
+use crate::journal;
 use crate::locking::lock;
 use crate::storage::Database;
 
@@ -80,7 +81,7 @@ impl Documents {
             };
             let changed: bool = document.content.get_heads() != heads_before;
             if changed {
-                self.save(key.id, document)?;
+                self.save(key.id, document, LOCAL_EDIT)?;
             }
             Ok((result, changed && document.sharing == Sharing::Partner))
         })?;
@@ -150,7 +151,7 @@ impl Documents {
                 .receive_sync_message(state, message)?;
             let changed: bool = document.content.get_heads() != heads_before;
             if changed {
-                self.save(id, document)?;
+                self.save(id, document, RECEIVED)?;
             }
             Ok(changed)
         })
@@ -184,7 +185,7 @@ impl Documents {
                 content: AutoCommit::new(),
                 sharing: key.sharing,
             };
-            self.save(key.id, &mut document)?;
+            self.save(key.id, &mut document, CREATED)?;
             return Ok(document);
         };
         Ok(LoadedDocument {
@@ -193,19 +194,26 @@ impl Documents {
         })
     }
 
-    fn save(&self, id: &str, document: &mut LoadedDocument) -> Result<(), CallbackError> {
+    fn save(
+        &self,
+        id: &str,
+        document: &mut LoadedDocument,
+        cause: &str,
+    ) -> Result<(), CallbackError> {
+        let content: Vec<u8> = document.content.save();
         self.database.execute(
             "INSERT INTO documents (id, shared, content) VALUES (?1, ?2, ?3)
              ON CONFLICT (id) DO UPDATE SET content = excluded.content",
-            params![
-                id,
-                document.sharing == Sharing::Partner,
-                document.content.save()
-            ],
+            params![id, document.sharing == Sharing::Partner, content],
         )?;
+        journal::record("d", &[&cause, &id, &content.len()]);
         Ok(())
     }
 }
+
+const CREATED: &str = "c";
+const LOCAL_EDIT: &str = "l";
+const RECEIVED: &str = "r";
 
 const fn sharing_for(shared: bool) -> Sharing {
     if shared {

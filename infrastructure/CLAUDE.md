@@ -29,11 +29,35 @@
 - `wire.rs`: batch = `u32` count, then per entry `u16` id length, id, `u32` message length, message; limits bound memory.
 - Tests: `session` over in-memory duplex streams; `device` runs two real endpoints on localhost with relay and DNS disabled.
 
+### Journal (`journal/`)
+- Debug and audit log, read only by Claude. Opened by `CallbackApplication`; folder shown on the Callback screen (SD card `Android/data/callback.hub/files/journal/` when Android sees it, else shared storage, else `filesDir`). Writing never fails the caller.
+- Files `<13-digit unix ms>.cj`, UTF-8, appended unbuffered. A restart appends to the newest file if under 1 MiB; rotates at 1 MiB; oldest files deleted beyond 64 MiB total.
+- Header `@ <format version> <unix ms>` on every open, rotation and backward clock jump; it sets the time base.
+- Event `<ms since previous line, base36> <code> <fields>`; fields split on single spaces, escaped `\\` `\s` (space) `\n` `\r` `\t`.
+- Apps record their own codes with `journal::record`; every code is listed here:
+
+| Code | Fields | Event |
+|---|---|---|
+| `a` | apk modified unix ms, Android SDK, model | process started |
+| `k` | Android key code | key down (repeats included) |
+| `v` / `h` | screen | screen shown / hidden |
+| `x` | screen, exception | failure shown in the footer |
+| `X` | thread, stack trace | uncaught Kotlin crash |
+| `P` | location and message | Rust panic |
+| `o` | | iroh endpoint bound |
+| `p` / `u` | partner ID / none | paired / unpaired |
+| `s` | role, changed 0/1 | sync session succeeded; role `i` initiator, `r` responder |
+| `e` | role, reason | sync failed; role `b` = endpoint bind |
+| `E` | role | sync failed with the same reason as the previous failure |
+| `d` | cause, document ID, bytes | document saved; cause `c` created, `l` local edit, `r` received |
+| `fa` / `fd` | day, kind, calories / entry ID, deleted 0/1 | fitness entry added / deleted |
+| `tg` | score, lines, level | Tetris game over |
+
 ## android/ (`:infrastructure`)
 - Compiled with strict explicit API; everything public is a deliberate API. Re-exports `:bindings` (generated Kotlin for every crate, JNA, the native library).
-- `CallbackApplication`: lazily opens the `Device` and forwards listener events to the foreground `CallbackActivity`.
+- `CallbackApplication`: opens the journal and records start and uncaught crashes; lazily opens the `Device` and forwards listener events to the foreground `CallbackActivity`.
 - `IdentityVault`: 32 random bytes sealed with AES-GCM under a non-exportable Keystore key, stored in `noBackupFilesDir`; `keyStorage()` reports StrongBox / TEE / software (Android 12+).
-- `CallbackActivity`: base for every screen. Opens the device on create (errors go to the footer) and exposes `device`. Screens override `refresh()` to re-read Rust state and redraw; it runs on every resume and on partner changes (`onDocumentsChanged`), because events only reach the foreground screen. `mutate { }` = run an action, report failures, refresh. `owned { }` = lazy Rust object closed in `onDestroy`. The footer shows the last key code and errors from `reportingFailures`.
+- `CallbackActivity`: base for every screen. Opens the device on create (errors go to the footer) and exposes `device`. Screens override `refresh()` to re-read Rust state and redraw; it runs on every resume and on partner changes (`onDocumentsChanged`), because events only reach the foreground screen. `mutate { }` = run an action, report failures, refresh. `owned { }` = lazy Rust object closed in `onDestroy`. The footer shows the last key code and errors from `reportingFailures`; screens, keys and failures are journaled.
 - `Views.kt`: typed builders. Focusable views get the `Palette.FOCUS` highlight. `replaceChildren` restores focus to the same index after a list rebuild. `onKeys` binds key codes to actions on one view.
 - `Theme.kt`: the only place colours, text sizes and spacing are defined.
 - Manifest holds the network permissions; the hub merges it.

@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use callback_infrastructure::automerge::transaction::Transactable;
 use callback_infrastructure::automerge::{ROOT, ReadDoc, Value};
-use callback_infrastructure::{CallbackError, DocumentKey, Documents, lock};
+use callback_infrastructure::{CallbackError, DocumentKey, Documents, journal, lock};
 
 use game::Game;
 pub use game::{CellGrid, TetrisInput, TetrisSnapshot};
@@ -59,10 +59,13 @@ impl TetrisGame {
 impl TetrisGame {
     fn advance(&self, step: impl FnOnce(&mut Game)) -> Result<TetrisSnapshot, CallbackError> {
         let mut game = lock(&self.game);
-        let best_before: u32 = game.snapshot().best_score;
+        let before: TetrisSnapshot = game.snapshot();
         step(&mut game);
         let snapshot: TetrisSnapshot = game.snapshot();
-        if snapshot.best_score > best_before {
+        if snapshot.game_over && !before.game_over {
+            journal::record("tg", &[&snapshot.score, &snapshot.lines, &snapshot.level]);
+        }
+        if snapshot.best_score > before.best_score {
             let best: u64 = u64::from(snapshot.best_score);
             self.documents
                 .change(SCORES, |document| document.put(ROOT, BEST_SCORE, best))?;

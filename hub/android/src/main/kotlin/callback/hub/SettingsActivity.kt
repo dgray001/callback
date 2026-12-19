@@ -36,6 +36,7 @@ class SettingsActivity : CallbackActivity() {
                 label("This phone", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 ownIdLine,
                 keyStorageLine,
+                label("Log folder: ${callbackApplication.journalDirectory.path}", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 label("Partner", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 partnerLine,
                 partnerField,

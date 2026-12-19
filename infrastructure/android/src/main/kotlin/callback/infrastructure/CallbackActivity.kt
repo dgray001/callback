@@ -5,7 +5,9 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.widget.TextView
+import uniffi.callback_infrastructure.AppEvent
 import uniffi.callback_infrastructure.Device
+import uniffi.callback_infrastructure.recordAppEvent
 
 public abstract class CallbackActivity : Activity() {
     private lateinit var statusLine: TextView
@@ -16,6 +18,9 @@ public abstract class CallbackActivity : Activity() {
 
     protected val device: Device
         get() = callbackApplication.device
+
+    private val screenName: String
+        get() = javaClass.simpleName.removeSuffix("Activity")
 
     protected abstract fun createContent(): View
 
@@ -39,10 +44,12 @@ public abstract class CallbackActivity : Activity() {
     override fun onResume() {
         super.onResume()
         callbackApplication.foreground = this
+        recordAppEvent(AppEvent.Screen(screenName, true))
         refresh()
     }
 
     override fun onPause() {
+        recordAppEvent(AppEvent.Screen(screenName, false))
         if (callbackApplication.foreground === this) {
             callbackApplication.foreground = null
         }
@@ -58,6 +65,7 @@ public abstract class CallbackActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
+            recordAppEvent(AppEvent.Key(event.keyCode))
             showStatus("Last key: ${KeyEvent.keyCodeToString(event.keyCode)} (${event.keyCode})", Palette.MUTED_TEXT)
         }
         return super.dispatchKeyEvent(event)
@@ -69,6 +77,7 @@ public abstract class CallbackActivity : Activity() {
         try {
             action()
         } catch (failure: Exception) {
+            recordAppEvent(AppEvent.Failure(screenName, failure.toString()))
             showStatus("Error: ${failure.message}", Palette.ERROR_TEXT)
         }
     }

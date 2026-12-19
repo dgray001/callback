@@ -3,7 +3,7 @@ uniffi::setup_scaffolding!();
 mod entry_kind;
 
 use callback_infrastructure::rusqlite::params;
-use callback_infrastructure::{CallbackError, Database};
+use callback_infrastructure::{CallbackError, Database, journal};
 
 pub use entry_kind::EntryKind;
 
@@ -69,14 +69,17 @@ impl FitnessLog {
             "INSERT INTO entries (day, kind, description, calories) VALUES (?1, ?2, ?3, ?4)",
             params![day, kind.storage_key(), description, calories],
         )?;
+        journal::record("fa", &[&day, &kind.storage_key(), &calories]);
         Ok(true)
     }
 
     pub fn delete(&self, id: i64) -> Result<bool, CallbackError> {
-        Ok(self
+        let deleted: bool = self
             .database
             .execute("DELETE FROM entries WHERE id = ?1", [id])?
-            > 0)
+            > 0;
+        journal::record("fd", &[&id, &u8::from(deleted)]);
+        Ok(deleted)
     }
 
     pub fn day_summary(&self, day: &str) -> Result<DaySummary, CallbackError> {

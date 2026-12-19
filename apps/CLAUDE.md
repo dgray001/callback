@@ -13,4 +13,5 @@ Each `<app>/` is created by `tools/new_app.sh`, auto-included by Gradle and Carg
 - Input validation and parsing happen in Rust; mutators return `bool` ("applied") instead of erroring on bad input.
 - Read methods return whole snapshots (records) so Kotlin re-renders from one value; no Kotlin-side caching of Rust state.
 - Kotlin screens build views once in `createContent`, redraw everything in `refresh()`, and route every user action through `mutate { }`; never render from `createContent`. Per-row keys (e.g. Clear deletes) use `onKeys`; show the keys in a caption line.
+- Journal app events with `journal::record(code, fields)` after a mutation succeeds; register the code in `infrastructure/CLAUDE.md`.
 - `Vec<u8>` arrives as `ByteArray` (`&[u8]` would be a `ByteBuffer`), integers as unsigned Kotlin types; convert only at draw time.
