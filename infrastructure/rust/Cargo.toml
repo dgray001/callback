@@ -1,0 +1,15 @@
+[package]
+name = "callback-infrastructure"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+uniffi.workspace = true
+rusqlite.workspace = true
+iroh.workspace = true
+automerge.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

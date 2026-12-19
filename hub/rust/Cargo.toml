@@ -1,0 +1,17 @@
+[package]
+name = "callback-hub"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+callback-infrastructure.workspace = true
+callback-fitness = { path = "../../apps/fitness/rust" }
+callback-shopping = { path = "../../apps/shopping/rust" }
+callback-tetris = { path = "../../apps/tetris/rust" }
+
+[lints]
+workspace = true

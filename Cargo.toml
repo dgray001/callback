@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["infrastructure/rust", "apps/*/rust", "hub/rust", "tools/uniffi-bindgen"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+uniffi = "0.33"
+rusqlite = { version = "0.44", features = ["bundled"] }
+iroh = { version = "1.7", default-features = false, features = ["tls-ring"] }
+automerge = "0.13"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "io-util"] }
+callback-infrastructure = { path = "infrastructure/rust" }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+unwrap_used = "warn"
+expect_used = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = "debuginfo"
+
+[profile.android-debug]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true

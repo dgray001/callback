@@ -1,0 +1,13 @@
+# tools
+
+All scripts source `lib.sh` (repo root, emulator naming, hub APK paths); add shared shell helpers there. `lib.sh` exports `ANDROID_HOME`, `ANDROID_USER_HOME`, `GRADLE_USER_HOME` and `PATH` so the toolchain (SDK, AVDs, debug keystore, Gradle caches, cargo-ndk) lives in the gitignored `.toolchain/`, never in `$HOME`.
+
+- `setup.sh`: idempotent; installs the SDK packages (versions read from the catalog), cargo-ndk and the `rust-toolchain.toml` targets, and writes `local.properties`.
+- `check.sh`: rustfmt, clippy `-D warnings`, `cargo test`, ktlint format + check, Android lint, `assembleDebug`.
+- `emulator.sh [instance]`: AVD `callback-<instance>` (Android 13, no Google APIs, hardware keys + D-pad) on console port `5580 + 2 * instance`, clear of the default 5554 range other projects use.
+- `dev.sh [instance]`: boots that emulator in the background if it is offline (log in `build/emulator-<instance>.log`), waits for boot, then runs `install.sh`.
+- `install.sh [instance]`: notes the foreground `callback.hub` activity, builds and installs the debug APK on that emulator's serial only, then reopens that activity.
+- `watch.sh [instance]`: runs `install.sh`, then waits on inotify for changes under infrastructure, apps, hub, build-logic or the catalog; a failed build keeps watching.
+- `dist.sh`: release APK (arm64, LTO) to `dist/callback.apk` for sideloading.
+- `new_app.sh <name> [Label]`: scaffolds `apps/<name>` from tetris' build files, registers the crate in `hub/rust`; never overwrites an existing `.claude/<name>.md`.
+- `uniffi-bindgen/`: pinned bindgen binary used by the Gradle `uniffiBindgen<Variant>` tasks.

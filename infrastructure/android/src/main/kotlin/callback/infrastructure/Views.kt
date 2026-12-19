@@ -1,0 +1,90 @@
+package callback.infrastructure
+
+import android.content.Context
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.StateListDrawable
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+public fun Context.column(vararg children: View): LinearLayout =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        children.forEach(::addView)
+    }
+
+public fun Context.row(vararg children: View): LinearLayout =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        children.forEach(::addView)
+    }
+
+public fun <T : View> T.onKeys(bindings: Map<Int, () -> Unit>): T =
+    apply {
+        setOnKeyListener { _: View, keyCode: Int, event: KeyEvent ->
+            val action: (() -> Unit)? = bindings[keyCode]
+            if (action != null && event.action == KeyEvent.ACTION_DOWN) action()
+            action != null
+        }
+    }
+
+public fun Context.scrolling(content: View): ScrollView = ScrollView(this).apply { addView(content) }
+
+public fun Context.label(
+    text: String,
+    sizeSp: Float = TextSizeSp.BODY,
+    color: Int = Palette.TEXT,
+): TextView =
+    TextView(this).apply {
+        this.text = text
+        textSize = sizeSp
+        setTextColor(color)
+        setPadding(dp(SpacingDp.MEDIUM), dp(SpacingDp.SMALL), dp(SpacingDp.MEDIUM), dp(SpacingDp.SMALL))
+    }
+
+public fun Context.actionButton(
+    text: String,
+    onClick: () -> Unit,
+): TextView =
+    label(text).apply {
+        isFocusable = true
+        isClickable = true
+        background = focusHighlight()
+        setOnClickListener { onClick() }
+    }
+
+public fun Context.textField(
+    hint: String,
+    inputType: Int = InputType.TYPE_CLASS_TEXT,
+): EditText =
+    EditText(this).apply {
+        this.hint = hint
+        this.inputType = inputType
+        textSize = TextSizeSp.BODY
+        setTextColor(Palette.TEXT)
+        setHintTextColor(Palette.MUTED_TEXT)
+        setSingleLine()
+        background = focusHighlight()
+    }
+
+public fun <T : View> T.weighted(): T = apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f) }
+
+public fun LinearLayout.replaceChildren(children: List<View>) {
+    val focusedIndex: Int = indexOfChild(focusedChild)
+    removeAllViews()
+    children.forEach(::addView)
+    if (focusedIndex >= 0 && childCount > 0) {
+        getChildAt(minOf(focusedIndex, childCount - 1)).requestFocus()
+    }
+}
+
+private fun focusHighlight(): StateListDrawable =
+    StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(Palette.FOCUS))
+        addState(intArrayOf(), ColorDrawable(Palette.SURFACE))
+    }

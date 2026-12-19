@@ -1,0 +1,13 @@
+.claude/**
+.agents/**
+.vscode/**
+.idea/**
+.gradle/
+.kotlin/
+**/build/
+/target/
+/dist/
+/.toolchain/
+local.properties
+*.keystore
+*.jks
