@@ -1,5 +1,4 @@
-v0.1b: Compact event log on SD
-c: Nearby pairing with confirmation code (test on both phones before committing)
+v0.1c: Nearby pairing with confirmation code
 d: Fix ndk-context panic in iroh networking (journal `P` at startup)
 e: Phone install over SSH (tools/phone.sh)
 f: Phone test results: Android version, screen, key codes, key storage, sync

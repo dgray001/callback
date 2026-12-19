@@ -29,6 +29,12 @@
 - `wire.rs`: batch = `u32` count, then per entry `u16` id length, id, `u32` message length, message; limits bound memory.
 - Tests: `session` over in-memory duplex streams; `device` runs two real endpoints on localhost with relay and DNS disabled.
 
+### Pairing (`pairing/`)
+- Nearby pairing; typed `pair` stays as the fallback. `start_pairing` searches for 3 min: `beacon.rs` broadcasts `callback-pair/1 <endpoint id>` on UDP 47615 every second (plus `extra_beacon_targets`, used only by `tools/pair_emulators.sh`) and answers each beacon heard directly to its sender, so one-way broadcast still works.
+- The lower endpoint ID initiates over ALPN `callback/pairing/1`; the responder accepts only while searching. Both IDs come from the authenticated iroh connection.
+- `handshake.rs`: commit-then-reveal. Initiator sends blake3(nonce), responder sends its nonce, initiator reveals; the 8-digit code = blake3 derive-key over both IDs and nonces. A man in the middle gets one 1-in-10^8 guess per attempt. Nonces come from `/dev/urandom`.
+- Nothing is saved until the user confirms the matching code on each phone (`confirm_pairing` then `pair`); each phone confirms independently.
+
 ### Journal (`journal/`)
 - Debug and audit log, read only by Claude. Opened by `CallbackApplication`; folder shown on the Callback screen (SD card `Android/data/callback.hub/files/journal/` when Android sees it, else shared storage, else `filesDir`). Writing never fails the caller.
 - Files `<13-digit unix ms>.cj`, UTF-8, appended unbuffered. A restart appends to the newest file if under 1 MiB; rotates at 1 MiB; oldest files deleted beyond 64 MiB total.
@@ -50,6 +56,9 @@
 | `e` | role, reason | sync failed; role `b` = endpoint bind |
 | `E` | role | sync failed with the same reason as the previous failure |
 | `d` | cause, document ID, bytes | document saved; cause `c` created, `l` local edit, `r` received |
+| `qs` / `qn` | | nearby pairing started / cancelled |
+| `qf` / `qc` | peer ID | peer heard (first time) / code shown |
+| `qe` | reason | pairing attempt or search failed |
 | `fa` / `fd` | day, kind, calories / entry ID, deleted 0/1 | fitness entry added / deleted |
 | `tg` | score, lines, level | Tetris game over |
 
@@ -60,4 +69,4 @@
 - `CallbackActivity`: base for every screen. Opens the device on create (errors go to the footer) and exposes `device`. Screens override `refresh()` to re-read Rust state and redraw; it runs on every resume and on partner changes (`onDocumentsChanged`), because events only reach the foreground screen. `mutate { }` = run an action, report failures, refresh. `owned { }` = lazy Rust object closed in `onDestroy`. The footer shows the last key code and errors from `reportingFailures`; screens, keys and failures are journaled.
 - `Views.kt`: typed builders. Focusable views get the `Palette.FOCUS` highlight. `replaceChildren` restores focus to the same index after a list rebuild. `onKeys` binds key codes to actions on one view.
 - `Theme.kt`: the only place colours, text sizes and spacing are defined.
-- Manifest holds the network permissions; the hub merges it.
+- Manifest holds the network permissions (including Wi-Fi multicast for pairing beacons); the hub merges it.

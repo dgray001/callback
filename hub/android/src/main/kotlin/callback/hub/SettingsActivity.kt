@@ -1,5 +1,6 @@
 package callback.hub
 
+import android.net.wifi.WifiManager
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
@@ -12,7 +13,9 @@ import callback.infrastructure.column
 import callback.infrastructure.label
 import callback.infrastructure.scrolling
 import callback.infrastructure.textField
+import uniffi.callback_infrastructure.PairingStatus
 import uniffi.callback_infrastructure.SyncStatus
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -23,6 +26,13 @@ class SettingsActivity : CallbackActivity() {
     private lateinit var partnerLine: TextView
     private lateinit var syncLine: TextView
     private lateinit var partnerField: EditText
+    private lateinit var pairingLine: TextView
+    private lateinit var confirmButton: TextView
+    private lateinit var cancelButton: TextView
+    private val multicastLock: WifiManager.MulticastLock by lazy {
+        val wifi: WifiManager = applicationContext.getSystemService(WifiManager::class.java)
+        wifi.createMulticastLock(MULTICAST_LOCK_TAG).apply { setReferenceCounted(false) }
+    }
 
     override fun createContent(): View {
         ownIdLine = label("")
@@ -30,6 +40,9 @@ class SettingsActivity : CallbackActivity() {
         partnerLine = label("")
         syncLine = label("", TextSizeSp.CAPTION, Palette.MUTED_TEXT)
         partnerField = textField("Partner ID (64 characters, 0-9 a-f)")
+        pairingLine = label("", TextSizeSp.CAPTION, Palette.MUTED_TEXT)
+        confirmButton = actionButton("Codes match") { confirmPairing() }
+        cancelButton = actionButton("Cancel pairing") { cancelPairing() }
         return scrolling(
             column(
                 label("Callback", TextSizeSp.TITLE),
@@ -39,8 +52,12 @@ class SettingsActivity : CallbackActivity() {
                 label("Log folder: ${callbackApplication.journalDirectory.path}", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 label("Partner", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 partnerLine,
+                pairingLine,
+                actionButton("Pair nearby") { startPairing() },
+                confirmButton,
+                cancelButton,
                 partnerField,
-                actionButton("Pair") { pair() },
+                actionButton("Pair by ID") { pair() },
                 actionButton("Unpair") { mutate { device.unpair() } },
                 actionButton("Sync now") { reportingFailures { device.syncNow() } },
                 syncLine,
@@ -54,11 +71,20 @@ class SettingsActivity : CallbackActivity() {
             keyStorageLine.text = "Key storage: ${describe(callbackApplication.identityVault.keyStorage())}"
             partnerLine.text = device.partnerId()?.let(::grouped) ?: "Not paired"
             syncLine.text = describe(device.status())
+            renderPairing()
         }
     }
 
     override fun onSyncStatusChanged() {
-        reportingFailures { syncLine.text = describe(device.status()) }
+        reportingFailures {
+            syncLine.text = describe(device.status())
+            renderPairing()
+        }
+    }
+
+    override fun onDestroy() {
+        if (multicastLock.isHeld) multicastLock.release()
+        super.onDestroy()
     }
 
     private fun pair() {
@@ -70,6 +96,41 @@ class SettingsActivity : CallbackActivity() {
             }
         }
     }
+
+    private fun startPairing() {
+        reportingFailures {
+            multicastLock.acquire()
+            device.startPairing(extraBeaconTargets())
+        }
+    }
+
+    private fun confirmPairing() {
+        mutate { device.confirmPairing() }
+    }
+
+    private fun cancelPairing() {
+        reportingFailures { device.cancelPairing() }
+    }
+
+    private fun extraBeaconTargets(): List<String> =
+        File(getExternalFilesDir(null), BEACON_TARGETS_FILE).takeIf(File::exists)?.readLines() ?: emptyList()
+
+    private fun renderPairing() {
+        val status: PairingStatus = device.pairingStatus()
+        val confirming: Boolean = status is PairingStatus.Confirming
+        pairingLine.text = describe(status)
+        confirmButton.visibility = if (confirming) View.VISIBLE else View.GONE
+        cancelButton.visibility = if (confirming || status is PairingStatus.Searching) View.VISIBLE else View.GONE
+        if (status !is PairingStatus.Searching && multicastLock.isHeld) multicastLock.release()
+    }
+
+    private fun describe(status: PairingStatus): String =
+        when (status) {
+            is PairingStatus.Idle -> "Pair nearby: both phones on the same Wi-Fi"
+            is PairingStatus.Searching -> "Searching this Wi-Fi for the other phone"
+            is PairingStatus.Confirming -> "Code ${grouped(status.code)}\nSame code on the other phone? Codes match on both"
+            is PairingStatus.Failed -> "Pairing failed: ${status.reason}"
+        }
 
     private fun grouped(id: String): String = id.chunked(ID_GROUP_LENGTH).joinToString(" ")
 
@@ -92,6 +153,8 @@ class SettingsActivity : CallbackActivity() {
 
     private companion object {
         const val ID_GROUP_LENGTH: Int = 4
+        const val MULTICAST_LOCK_TAG: String = "callback-pairing"
+        const val BEACON_TARGETS_FILE: String = "beacon-targets"
         val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
     }
 }

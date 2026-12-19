@@ -14,6 +14,7 @@ use crate::device::DeviceListener;
 use crate::documents::Documents;
 use crate::journal::{self, unix_millis};
 use crate::locking::lock;
+use crate::pairing::{PAIRING_ALPN, Pairing, PairingProtocol};
 
 pub(crate) const DOCUMENTS_ALPN: &[u8] = b"callback/documents/1";
 const SYNC_INTERVAL: Duration = Duration::from_secs(15);
@@ -90,13 +91,15 @@ impl PartnerLink {
         self.sync_requested.notify_one();
     }
 
-    pub(crate) async fn run(self: Arc<Self>, builder: Builder) {
+    pub(crate) async fn run(self: Arc<Self>, builder: Builder, pairing: Arc<Pairing>) {
         let router: Router = match builder.bind().await {
             Ok(endpoint) => Router::builder(endpoint)
                 .accept(DOCUMENTS_ALPN, DocumentsProtocol(Arc::clone(&self)))
+                .accept(PAIRING_ALPN, PairingProtocol(Arc::clone(&pairing)))
                 .spawn(),
             Err(error) => return self.record(BINDING, Err(error.into())),
         };
+        pairing.attach(router.endpoint().clone());
         lock(&self.status).online = true;
         journal::record("o", &[]);
         self.listener.status_changed();

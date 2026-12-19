@@ -320,6 +320,7 @@ name = "callback-infrastructure"
 version = "0.1.0"
 dependencies = [
  "automerge",
+ "blake3",
  "iroh",
  "rusqlite",
  "tokio",

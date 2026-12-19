@@ -7,6 +7,7 @@ use tokio::runtime::Runtime;
 use crate::documents::Documents;
 use crate::error::CallbackError;
 use crate::journal;
+use crate::pairing::{BEACON_PORT, Pairing, PairingStatus};
 use crate::partner::{PartnerLink, SyncStatus};
 use crate::storage::Database;
 
@@ -29,7 +30,8 @@ pub struct Device {
     database: Arc<Database>,
     documents: Arc<Documents>,
     link: Arc<PartnerLink>,
-    _runtime: Runtime,
+    pairing: Arc<Pairing>,
+    runtime: Runtime,
 }
 
 #[uniffi::export]
@@ -44,7 +46,7 @@ impl Device {
             &<[u8; 32]>::try_from(secret_key).map_err(|_| CallbackError::InvalidSecretKey)?,
         );
         let builder: Builder = Endpoint::builder(presets::N0).secret_key(secret_key.clone());
-        Self::open_with(database_path, &secret_key, builder, listener)
+        Self::open_with(database_path, &secret_key, builder, BEACON_PORT, listener)
     }
 
     pub fn endpoint_id(&self) -> String {
@@ -98,6 +100,29 @@ impl Device {
     pub fn documents(&self) -> Arc<Documents> {
         Arc::clone(&self.documents)
     }
+
+    pub fn start_pairing(&self, extra_beacon_targets: Vec<String>) {
+        self.pairing
+            .start(self.runtime.handle(), extra_beacon_targets);
+    }
+
+    pub fn pairing_status(&self) -> PairingStatus {
+        self.pairing.status()
+    }
+
+    pub fn confirm_pairing(&self) -> Result<bool, CallbackError> {
+        let PairingStatus::Confirming { partner_id, .. } = self.pairing.status() else {
+            return Ok(false);
+        };
+        let paired: bool = self.pair(&partner_id)?;
+        self.pairing.reset();
+        Ok(paired)
+    }
+
+    pub fn cancel_pairing(&self) {
+        journal::record("qn", &[]);
+        self.pairing.reset();
+    }
 }
 
 impl Device {
@@ -105,6 +130,7 @@ impl Device {
         database_path: &str,
         secret_key: &SecretKey,
         builder: Builder,
+        beacon_port: u16,
         listener: Arc<dyn DeviceListener>,
     ) -> Result<Self, CallbackError> {
         let endpoint_id: EndpointId = secret_key.public();
@@ -118,6 +144,11 @@ impl Device {
             )?
             .first()
             .and_then(|value: &String| value.parse().ok());
+        let pairing: Arc<Pairing> = Arc::new(Pairing::new(
+            endpoint_id,
+            beacon_port,
+            Arc::clone(&listener),
+        ));
         let link: Arc<PartnerLink> = Arc::new(PartnerLink::new(
             Arc::clone(&documents),
             listener,
@@ -127,13 +158,14 @@ impl Device {
             .worker_threads(RUNTIME_THREADS)
             .enable_all()
             .build()?;
-        runtime.spawn(Arc::clone(&link).run(builder));
+        runtime.spawn(Arc::clone(&link).run(builder, Arc::clone(&pairing)));
         Ok(Self {
             endpoint_id,
             database,
             documents,
             link,
-            _runtime: runtime,
+            pairing,
+            runtime,
         })
     }
 }
@@ -157,7 +189,7 @@ mod tests {
         fn status_changed(&self) {}
     }
 
-    fn local_device(lookup: &MemoryLookup) -> Result<Device, Box<dyn std::error::Error>> {
+    fn local_device(lookup: &MemoryLookup) -> Result<(Device, u16), Box<dyn std::error::Error>> {
         let secret_key: SecretKey = SecretKey::generate();
         let address: SocketAddr = UdpSocket::bind("127.0.0.1:0")?.local_addr()?;
         lookup.add_endpoint_info(EndpointAddr::new(secret_key.public()).with_ip_addr(address));
@@ -166,19 +198,22 @@ mod tests {
             .address_lookup(lookup.clone())
             .secret_key(secret_key.clone())
             .bind_addr(address)?;
-        Ok(Device::open_with(
+        let beacon_port: u16 = UdpSocket::bind("127.0.0.1:0")?.local_addr()?.port();
+        let device: Device = Device::open_with(
             ":memory:",
             &secret_key,
             builder,
+            beacon_port,
             Arc::new(IgnoredEvents),
-        )?)
+        )?;
+        Ok((device, beacon_port))
     }
 
     #[test]
     fn paired_devices_sync_shared_documents_over_iroh() -> Result<(), Box<dyn std::error::Error>> {
         let lookup: MemoryLookup = MemoryLookup::new();
-        let alice: Device = local_device(&lookup)?;
-        let bob: Device = local_device(&lookup)?;
+        let (alice, _): (Device, u16) = local_device(&lookup)?;
+        let (bob, _): (Device, u16) = local_device(&lookup)?;
         assert!(!alice.pair("not an id")?);
         assert!(alice.pair(&bob.endpoint_id())?);
         assert!(bob.pair(&alice.endpoint_id())?);
@@ -195,6 +230,42 @@ mod tests {
             std::thread::sleep(Duration::from_millis(100));
         }
         assert_eq!(alice.status().last_error, None);
+        Ok(())
+    }
+
+    #[test]
+    fn nearby_pairing_shows_one_code_on_both_phones_and_confirms()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let lookup: MemoryLookup = MemoryLookup::new();
+        let (alice, alice_port): (Device, u16) = local_device(&lookup)?;
+        let (bob, bob_port): (Device, u16) = local_device(&lookup)?;
+        let deadline: Instant = Instant::now() + Duration::from_secs(30);
+        while !(alice.status().online && bob.status().online) {
+            assert!(Instant::now() < deadline, "endpoints never came online");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        alice.start_pairing(vec![format!("127.0.0.1:{bob_port}")]);
+        bob.start_pairing(vec![format!("127.0.0.1:{alice_port}")]);
+        let confirming =
+            |device: &Device| matches!(device.pairing_status(), PairingStatus::Confirming { .. });
+        while !(confirming(&alice) && confirming(&bob)) {
+            assert!(
+                Instant::now() < deadline,
+                "pairing stalled: {:?} {:?}",
+                alice.pairing_status(),
+                bob.pairing_status()
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let code = |device: &Device| match device.pairing_status() {
+            PairingStatus::Confirming { code, .. } => code,
+            _ => String::new(),
+        };
+        assert_eq!(code(&alice), code(&bob));
+        assert!(alice.confirm_pairing()? && bob.confirm_pairing()?);
+        assert_eq!(alice.partner_id(), Some(bob.endpoint_id()));
+        assert_eq!(bob.partner_id(), Some(alice.endpoint_id()));
+        assert_eq!(alice.pairing_status(), PairingStatus::Idle);
         Ok(())
     }
 }
