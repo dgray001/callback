@@ -21,6 +21,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class SettingsActivity : CallbackActivity() {
+    override val isHomeScreen: Boolean = true
     private lateinit var ownIdLine: TextView
     private lateinit var keyStorageLine: TextView
     private lateinit var partnerLine: TextView
@@ -46,6 +47,7 @@ class SettingsActivity : CallbackActivity() {
         return scrolling(
             column(
                 label("Callback", TextSizeSp.TITLE),
+                label("Version: ${packageManager.getPackageInfo(packageName, 0).versionName}", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 label("This phone", TextSizeSp.CAPTION, Palette.MUTED_TEXT),
                 ownIdLine,
                 keyStorageLine,

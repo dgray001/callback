@@ -44,7 +44,7 @@
 
 | Code | Fields | Event |
 |---|---|---|
-| `a` | apk modified unix ms, Android SDK, model | process started |
+| `a` | apk modified unix ms, Android SDK, model, APK version name (absent before v0.1f) | process started |
 | `k` | Android key code | key down (repeats included) |
 | `v` / `h` | screen | screen shown / hidden |
 | `x` | screen, exception | failure shown in the footer |
@@ -67,7 +67,8 @@
 - Compiled with strict explicit API; everything public is a deliberate API. Re-exports `:bindings` (generated Kotlin for every crate, JNA, the native library).
 - `CallbackApplication`: opens the journal and records start and uncaught crashes; lazily opens the `Device` and forwards listener events to the foreground `CallbackActivity`.
 - `IdentityVault`: 32 random bytes sealed with AES-GCM under a non-exportable Keystore key, stored in `noBackupFilesDir`; `keyStorage()` reports StrongBox / TEE / software (Android 12+).
-- `CallbackActivity`: base for every screen. Opens the device on create (errors go to the footer) and exposes `device`. Screens override `refresh()` to re-read Rust state and redraw; it runs on every resume and on partner changes (`onDocumentsChanged`), because events only reach the foreground screen. `mutate { }` = run an action, report failures, refresh. `owned { }` = lazy Rust object closed in `onDestroy`. The footer shows the last key code and errors from `reportingFailures`; screens, keys and failures are journaled.
+- `CallbackActivity`: base for every screen. Opens the device on create (errors go to the footer) and exposes `device`. Screens override `refresh()` to re-read Rust state and redraw; it runs on every resume and on partner changes (`onDocumentsChanged`), because events only reach the foreground screen. `mutate { }` = run an action, report failures, refresh. `owned { }` = lazy Rust object closed in `onDestroy`. An error line from `reportingFailures` shows above the soft-key bar until the next key press; screens, keys and failures are journaled.
+- `keys/`: Callback keypad codes (`PhoneKey`) and the bottom soft-key bar; see `keys/CLAUDE.md`.
 - `Views.kt`: typed builders. `selectable` views get the `Palette.FOCUS` highlight, and `Palette.SELECTED` while `isSelected`. `grid(columnsFitting(minDp))` + `gridCell()` give equal-width columns from the screen width; `pixelArt` scales a `drawable-nodpi` bitmap by a whole number with filtering off. `replaceChildren` restores focus to the same index after a list rebuild. `onKeys` binds key codes to actions on one view.
 - `Theme.kt`: the only place colours, text sizes and spacing are defined.
 - Manifest holds the network permissions (including Wi-Fi multicast for pairing beacons); the hub merges it.

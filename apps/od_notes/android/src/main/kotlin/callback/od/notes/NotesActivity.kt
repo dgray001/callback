@@ -24,6 +24,7 @@ import uniffi.callback_od_notes.Note
 import uniffi.callback_od_notes.Notes
 
 class NotesActivity : CallbackActivity() {
+    override val isHomeScreen: Boolean = true
     private val notes: Notes by owned { Notes(device.documents()) }
     private lateinit var emptyLine: TextView
     private lateinit var cards: GridLayout

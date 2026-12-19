@@ -3,15 +3,8 @@ package callback.od.notes
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.view.Gravity
-import android.view.View
 import android.widget.ImageView
-import android.widget.LinearLayout
-import callback.infrastructure.SpacingDp
-import callback.infrastructure.actionButton
-import callback.infrastructure.dp
 import callback.infrastructure.pixelArt
-import callback.infrastructure.row
 import uniffi.callback_od_notes.NoteIcon
 import uniffi.callback_od_notes.NoteKind
 
@@ -29,14 +22,6 @@ internal fun Context.openNote(
             NoteKind.TEXT -> TextNoteActivity::class.java
         }
     startActivity(Intent(this, screen).putExtra(NOTE_ID_EXTRA, noteId))
-}
-
-internal fun Activity.headerWithBack(title: View): LinearLayout {
-    val back: View = actionButton("<") { finish() }
-    return row(back, title).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        (back.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(SpacingDp.MEDIUM)
-    }
 }
 
 internal fun Context.noteIcon(

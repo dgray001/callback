@@ -1,8 +1,8 @@
-v0.1e: Notes card grid and editor
-f: Fix ndk-context panic in iroh networking (journal `P` at startup)
-g: Phone install over SSH (tools/phone.sh)
-h: Phone test results: Android version, screen, key codes, key storage, sync
-i: Background sync while no Callback screen is open
+v0.1f: Soft keys, skin, versioned APKs
+g: Fix ndk-context panic in iroh networking (journal `P` at startup)
+h: Phone install over SSH (tools/phone.sh)
+i: Phone test results: Android version, screen, key codes, key storage, sync
+j: Background sync while no Callback screen is open
 
 v0.2: Tetris
 

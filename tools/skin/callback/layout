@@ -1,0 +1,146 @@
+parts {
+    device {
+        display {
+            width 480
+            height 640
+            x 0
+            y 0
+        }
+    }
+    portrait {
+        background {
+            image background.png
+        }
+        buttons {
+            back {
+                image key_120x44.png
+                x 40
+                y 740
+            }
+            menu {
+                image key_120x44.png
+                x 400
+                y 740
+            }
+            dpad-up {
+                image key_80x56.png
+                x 240
+                y 740
+            }
+            dpad-left {
+                image key_64x72.png
+                x 172
+                y 800
+            }
+            dpad-center {
+                image key_80x72.png
+                x 240
+                y 800
+            }
+            dpad-right {
+                image key_64x72.png
+                x 324
+                y 800
+            }
+            dpad-down {
+                image key_80x56.png
+                x 240
+                y 876
+            }
+            phone-dial {
+                image key_120x60.png
+                x 40
+                y 806
+            }
+            phone-hangup {
+                image key_120x60.png
+                x 400
+                y 806
+            }
+            home {
+                image key_120x56.png
+                x 220
+                y 952
+            }
+            1 {
+                image key_148x76.png
+                x 40
+                y 1028
+            }
+            2 {
+                image key_148x76.png
+                x 206
+                y 1028
+            }
+            3 {
+                image key_148x76.png
+                x 372
+                y 1028
+            }
+            4 {
+                image key_148x76.png
+                x 40
+                y 1120
+            }
+            5 {
+                image key_148x76.png
+                x 206
+                y 1120
+            }
+            6 {
+                image key_148x76.png
+                x 372
+                y 1120
+            }
+            7 {
+                image key_148x76.png
+                x 40
+                y 1212
+            }
+            8 {
+                image key_148x76.png
+                x 206
+                y 1212
+            }
+            9 {
+                image key_148x76.png
+                x 372
+                y 1212
+            }
+            star {
+                image key_148x76.png
+                x 40
+                y 1304
+            }
+            0 {
+                image key_148x76.png
+                x 206
+                y 1304
+            }
+            pound {
+                image key_148x76.png
+                x 372
+                y 1304
+            }
+        }
+    }
+}
+
+layouts {
+    portrait {
+        width 560
+        height 1420
+        color 0x000000
+        event EV_SW:0:1
+        part1 {
+            name portrait
+            x 0
+            y 0
+        }
+        part2 {
+            name device
+            x 40
+            y 60
+        }
+    }
+}

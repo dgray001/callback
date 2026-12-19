@@ -20,6 +20,7 @@ import uniffi.callback_od_tetris.TetrisInput
 import uniffi.callback_od_tetris.TetrisSnapshot
 
 class TetrisActivity : CallbackActivity() {
+    override val isHomeScreen: Boolean = true
     private val game: TetrisGame by owned { TetrisGame(System.nanoTime().toULong(), device.documents()) }
     private val gravityHandler: Handler = Handler(Looper.getMainLooper())
     private val gravityStep: Runnable = Runnable { advance { game.tick() } }

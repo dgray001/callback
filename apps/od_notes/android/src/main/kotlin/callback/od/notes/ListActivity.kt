@@ -32,7 +32,7 @@ class ListActivity : CallbackActivity() {
         itemRows = column()
         return scrolling(
             column(
-                headerWithBack(titleLine),
+                titleLine,
                 itemField,
                 actionButton("Add item") { addItem() },
                 actionButton("Remove checked") { mutate { notes.removeChecked(noteId) } },

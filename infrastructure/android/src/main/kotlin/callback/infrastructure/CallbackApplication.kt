@@ -26,7 +26,8 @@ public class CallbackApplication : Application() {
         super.onCreate()
         runCatching { openJournal(journalDirectory.path) }
         val apkModified: Long = File(applicationInfo.sourceDir).lastModified()
-        recordAppEvent(AppEvent.Started(apkModified.toULong(), Build.VERSION.SDK_INT.toUInt(), Build.MODEL))
+        val versionName: String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        recordAppEvent(AppEvent.Started(apkModified.toULong(), Build.VERSION.SDK_INT.toUInt(), Build.MODEL, versionName))
         val crashHandler: Thread.UncaughtExceptionHandler? = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread: Thread, failure: Throwable ->
             recordAppEvent(AppEvent.Crash(thread.name, failure.stackTraceToString()))

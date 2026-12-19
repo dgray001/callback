@@ -30,7 +30,7 @@ class TextNoteActivity : CallbackActivity() {
                 gravity = Gravity.TOP or Gravity.START
                 addTextChangedListener(SavingWatcher())
             }
-        return scrolling(column(headerWithBack(titleLine), bodyField))
+        return scrolling(column(titleLine, bodyField))
     }
 
     override fun refresh() {

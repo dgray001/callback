@@ -23,6 +23,7 @@ import uniffi.callback_od_fitness.FitnessLog
 import java.time.LocalDate
 
 class FitnessActivity : CallbackActivity() {
+    override val isHomeScreen: Boolean = true
     private val fitnessLog: FitnessLog by owned { FitnessLog(databasePath(DATABASE_FILE)) }
     private var selectedDay: LocalDate = LocalDate.now()
     private lateinit var descriptionField: EditText

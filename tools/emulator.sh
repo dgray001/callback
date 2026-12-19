@@ -16,4 +16,5 @@ hw.lcd.density=240
 EOF
 fi
 
-exec "$SDK_ROOT/emulator/emulator" -avd "$avd" -port "$(emulator_port "$instance")" -no-snapshot-save
+exec "$SDK_ROOT/emulator/emulator" -avd "$avd" -port "$(emulator_port "$instance")" -no-snapshot-save \
+    -skindir "$REPO_ROOT/tools/skin" -skin callback

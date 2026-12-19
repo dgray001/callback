@@ -42,7 +42,7 @@ class NewNoteActivity : CallbackActivity() {
         iconGrid.replaceChildren(iconCells.values.toList())
         return scrolling(
             column(
-                headerWithBack(label("New note", TextSizeSp.TITLE)),
+                label("New note", TextSizeSp.TITLE),
                 nameField,
                 kindButton,
                 sharingButton,
